@@ -17,17 +17,35 @@ def mostrar_menu(qtd_produtos):
 def salvar_produtos(produtos):
     arquivo = open(ARQUIVO, 'w', encoding='utf-8')
     for produto in produtos:
-        arquivo.write(f'{produto[0]};{produto[1]}\n')
+        arquivo.write(f'{produto[0]},{produto[1]}\n')
     arquivo.close()
 
 def carregar_produtos():
     produtos = []
     arquivo = open(ARQUIVO, 'r', encoding='utf-8')
     for linha in arquivo:
-        partes = linha.strip().split(';')
-        produtos.append((partes[0], float(partes[1])))
+        partes = linha.strip().split(',')
+        produtos.append((partes[0],float(partes[1])))
     arquivo.close()
     return produtos
+
+def formatar_produto(nome, preco):
+    return f'{nome} - R$ {preco:.2f}'
+
+def buscar_produto(produtos, nome):
+    for produto in produtos:
+        if produto[0].lower() == nome.lower():
+            return produto
+    return None
+
+def validar_preco(texto):
+    try:
+        preco = float(texto)
+    except ValueError:
+        return None
+    if preco <= 0:
+        return None
+    return preco
 
 def cadastrar_produto(produtos):
     clear_screen()
@@ -35,8 +53,8 @@ def cadastrar_produto(produtos):
     nome = input('Nome do produto: ')
     preco_valido = False
     while not preco_valido:
-        preco = float(input('Preço do produto (maior que zero): '))
-        if preco > 0:
+        preco = validar_preco(input('Preço do produto (maior que zero): '))
+        if preco is not None:
             preco_valido = True
         else:
             print('Preço inválido. Digite um valor maior que zero.')
@@ -49,63 +67,43 @@ def consultar_produto(produtos):
     clear_screen()
     print('\n---Consulta---')
     nome_busca = input('Digite o nome do produto: ')
-    encontrado = False
-    i = 0
-    while i < len(produtos):
-        if produtos[i][0] == nome_busca:
-            clear_screen()
-            print(
-                f'Produto encontrado: '
-                f'{produtos[i][0]} - R$ {produtos[i][1]:.2f}'
-            )
-            encontrado = True
-        i += 1
-    if not encontrado:
-        clear_screen()
+    produto = buscar_produto(produtos, nome_busca)
+    clear_screen()
+    if produto is None:
         print(f'Produto {nome_busca} não encontrado.')
+    else:
+        print(f'Produto encontrado: {formatar_produto(produto[0], produto[1])}')
 
 def listar_produtos(produtos):
     clear_screen()
     print('\n---Lista de produtos---')
     for produto in produtos:
-        print(f'{produto[0]} - R$ {produto[1]:.2f}')
+        print(formatar_produto(produto[0], produto[1]))
 
 def alterar_produto(produtos):
     clear_screen()
     print('\n---Alteração---')
     nome_busca = input('Digite o nome do produto: ')
 
-    posicao = -1
-    i = 0
-    while i < len(produtos):
-        if produtos[i][0] == nome_busca:
-            posicao = i
-        i += 1
+    produto = buscar_produto(produtos, nome_busca)
 
-    if posicao == -1:
+    if produto is None:
         clear_screen()
         print(f'Produto {nome_busca} não encontrado.')
         return
 
     novo_nome = input('Digite o novo nome do produto: ')
     if novo_nome == '':
-        novo_nome = produtos[posicao][0]
+        novo_nome = produto[0]
 
-    texto_preco = input('Digite o novo preço do produto: ')
+    novo_preco = validar_preco(input('Digite o novo preço do produto: '))
 
-    try:
-        novo_preco = float(texto_preco)
-    except ValueError:
+    if novo_preco is None:
         clear_screen()
-        print('O preço deve ser um número válido...')
+        print('Preço inválido. Digite um valor maior que zero.')
         return
 
-    if novo_preco < 0:
-        clear_screen()
-        print('O número deve ser positivo...')
-        return
-
-    produtos[posicao] = (novo_nome, novo_preco)
+    produtos[produtos.index(produto)] = (novo_nome, novo_preco)
     salvar_produtos(produtos)
     clear_screen()
     print('Produto alterado!')
@@ -113,6 +111,7 @@ def alterar_produto(produtos):
 if os.path.exists(ARQUIVO):
     produtos = carregar_produtos()
 else:
+    produtos = []
     salvar_produtos(produtos)
 
 continuar = True
